@@ -1,0 +1,29 @@
+{
+  "name": "МастерFlow — рабочее пространство мастера",
+  "short_name": "МастерFlow",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6f2",
+  "theme_color": "#183d30",
+  "description": "Заказы, клиенты, задачи, календарь и финансы в одном рабочем пространстве.",
+  "lang": "ru-RU",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icons/masterflow-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/masterflow-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

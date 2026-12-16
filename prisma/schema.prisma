@@ -1,0 +1,272 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  OWNER
+  FOREMAN
+  MASTER
+}
+enum OrderStatus {
+  NEW
+  IN_PROGRESS
+  WAITING
+  COMPLETED
+  CANCELLED
+}
+model Company {
+  id String @id @default(cuid())
+  name String
+  workMode String @default("SOLO")
+  teamEnabled Boolean @default(false)
+  businessType String @default("OTHER")
+  usagePurpose String @default("ALL")
+  teamSize String?
+  onboardingCompleted Boolean @default(false)
+  createdAt DateTime @default(now())
+  users User[]
+  orders Order[]
+  clients Client[]
+  leads Lead[]
+  invitations Invitation[]
+  events CalendarEvent[]
+  estimates Estimate[]
+  payments Payment[]
+  expenses Expense[]
+  tasks WorkTask[]
+  workLogs WorkLog[]
+  notifications Notification[]
+}
+model User {
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(MASTER)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  assigned Order[] @relation("AssignedOrders")
+  assignedTasks WorkTask[] @relation("TaskAssignee")
+  workLogs WorkLog[]
+  notifications Notification[]
+  @@index([companyId, role])
+}
+model Client {
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name String
+  phone String?
+  phoneNormalized String?
+  email String?
+  notes String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leads Lead[]
+  orders Order[]
+  @@index([companyId, name])
+  @@index([companyId, phoneNormalized])
+  @@unique([companyId, phoneNormalized])
+}
+model Lead {
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  clientId String
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  status String @default("NEW")
+  source String?
+  service String
+  description String?
+  address String?
+  area String?
+  nextActionAt DateTime?
+  lostReason String?
+  convertedAt DateTime?
+  approvedAt DateTime?
+  approvalMethod String?
+  agreedAmount Decimal? @db.Decimal(12, 2)
+  estimateVersion Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId, status, updatedAt])
+  @@index([companyId, clientId])
+  orders Order[]
+  estimates Estimate[]
+  events CalendarEvent[]
+}
+model Order {
+  legacyId String?
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assigneeId String?
+  assignee User? @relation("AssignedOrders", fields: [assigneeId], references: [id], onDelete: SetNull)
+  clientId String?
+  client Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  leadId String? @unique
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  clientName String
+  phone String?
+  service String
+  address String?
+  comment String?
+  status OrderStatus @default(NEW)
+  cancelReason String?
+  cancelledAt DateTime?
+  startDate DateTime?
+  endDate DateTime?
+  totalCost Decimal @default(0) @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  estimates Estimate[]
+  payments Payment[]
+  expenses Expense[]
+  events CalendarEvent[]
+  tasks WorkTask[]
+  workLogs WorkLog[]
+  @@index([companyId, status])
+  @@index([companyId, assigneeId])
+  area String?
+  @@unique([companyId, legacyId])
+}
+model Estimate {
+  legacyId String?
+  id String @id @default(cuid())
+  companyId String
+  orderId String?
+  leadId String?
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  work String
+  quantity Decimal @db.Decimal(12, 2)
+  unitPrice Decimal @db.Decimal(12, 2)
+  total Decimal @db.Decimal(12, 2)
+  version Int @default(1)
+  status String @default("DRAFT")
+  sentAt DateTime?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([companyId, orderId])
+  @@index([companyId, leadId])
+  @@unique([companyId, legacyId])
+}
+model Payment {
+  legacyId String?
+  id String @id @default(cuid())
+  companyId String
+  orderId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount Decimal @db.Decimal(12, 2)
+  paidAt DateTime
+  method String?
+  note String?
+  createdAt DateTime @default(now())
+  @@index([companyId, orderId, paidAt])
+  @@unique([companyId, legacyId])
+}
+model Expense {
+  legacyId String?
+  id String @id @default(cuid())
+  companyId String
+  orderId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category String
+  amount Decimal @db.Decimal(12, 2)
+  spentAt DateTime
+  note String?
+  createdAt DateTime @default(now())
+  @@index([companyId, orderId, spentAt])
+  @@unique([companyId, legacyId])
+}
+model CalendarEvent {
+  legacyId String?
+  id String @id @default(cuid())
+  companyId String
+  orderId String?
+  leadId String?
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  title String
+  type String @default("MEETING")
+  eventAt DateTime
+  note String?
+  createdAt DateTime @default(now())
+  @@index([companyId, eventAt])
+  @@index([companyId, leadId])
+  @@unique([companyId, legacyId])
+}
+model Invitation {
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email String
+  name String
+  role Role
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([companyId, email])
+}
+
+
+model WorkTask {
+  id String @id @default(cuid())
+  companyId String
+  orderId String
+  assigneeId String?
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  assignee User? @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  title String
+  description String?
+  status String @default("TODO")
+  priority String @default("NORMAL")
+  dueAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId, orderId, status])
+  @@index([assigneeId, dueAt])
+}
+
+model WorkLog {
+  id String @id @default(cuid())
+  companyId String
+  orderId String
+  authorId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  note String
+  photoUrl String?
+  createdAt DateTime @default(now())
+  @@index([companyId, orderId, createdAt])
+}
+
+
+model Notification {
+  id String @id @default(cuid())
+  companyId String
+  userId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type String
+  title String
+  body String
+  link String?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, readAt, createdAt])
+  @@index([companyId, createdAt])
+}

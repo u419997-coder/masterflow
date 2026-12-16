@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: masterflow
+      POSTGRES_USER: masterflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - masterflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U masterflow -d masterflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://masterflow:${POSTGRES_PASSWORD}@db:5432/masterflow?schema=public
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - masterflow_uploads:/app/private_uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  # Temporary bootstrap for a fresh test database only.
+  # Production deployments must use reviewed Prisma migrations (migrate deploy).
+  db-init:
+    profiles: ["setup"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://masterflow:${POSTGRES_PASSWORD}@db:5432/masterflow?schema=public
+    command: ["npx", "prisma", "db", "push"]
+    restart: "no"
+
+volumes:
+  masterflow_pgdata:
+  masterflow_uploads:

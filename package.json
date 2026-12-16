@@ -1,0 +1,31 @@
+{
+  "name": "masterflow-saas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MasterFlow multi-tenant SaaS foundation",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "import:legacy": "node scripts/import-legacy.js",
+    "db:push": "prisma db push",
+    "check:release": "node scripts/check-release.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^3.0.2",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "zod": "^4.1.12",
+    "pg": "^8.16.3",
+    "multer": "^2.0.2",
+    "prisma": "^6.19.0"
+  }
+}
